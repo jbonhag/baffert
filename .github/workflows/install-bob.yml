@@ -13,46 +13,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      # The installer only offers the package managers already on PATH, and
-      # the runner image ships npm/yarn but not pnpm. pnpm also refuses to
-      # install global binaries unless its global bin directory is on PATH,
-      # so publish that to later steps via GITHUB_PATH.
-      - name: Enable pnpm
-        run: |
-          corepack enable pnpm
-          pnpm_home="${HOME}/.local/share/pnpm"
-          mkdir -p "${pnpm_home}/bin"
-          echo "PNPM_HOME=${pnpm_home}" >> "${GITHUB_ENV}"
-          printf '%s\n%s\n' "${pnpm_home}" "${pnpm_home}/bin" >> "${GITHUB_PATH}"
-        shell: bash
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
-
       # Downloaded to disk rather than piped straight into bash so that a
       # fetch failure and a script failure are separate, attributable steps.
       - name: Download Bob Shell installer
         run: curl -fsSL --retry 3 --retry-delay 2 https://bob.ibm.com/download/bobshell.sh -o "${RUNNER_TEMP}/bobshell.sh"
         shell: bash
 
-      # Temporary: the installer is not readable from outside the IBM network,
-      # so surface its interface and package-manager handling from the runner.
-      - name: Inspect installer
-        run: |
-          echo '--- usage ---'
-          bash "${RUNNER_TEMP}/bobshell.sh" --help 2>&1 | head -60 || true
-          echo '--- install invocations ---'
-          grep -nE 'pnpm|npm |yarn|add |install|global|-g\b' "${RUNNER_TEMP}/bobshell.sh" | head -60 || true
-        shell: bash
-
-      # Run outside the checkout: this is a global tool install, and pnpm
-      # rejects the repo as a workspace root because it has no package.json.
+      # npm rather than pnpm: the installer shells out to
+      #   pnpm add --reg=... --reporter=silent -g "<tarball>"
+      # and pnpm 11 resolves that against the working directory rather than the
+      # global store, failing with "No projects found in <cwd>". bobshell is a
+      # global CLI, so the package manager used to place it on PATH is an
+      # implementation detail; npm is preinstalled and works.
       - name: Install Bob Shell
-        run: bash "${RUNNER_TEMP}/bobshell.sh" --pm pnpm
+        run: bash "${RUNNER_TEMP}/bobshell.sh" --pm npm
         shell: bash
-        working-directory: ${{ runner.temp }}
-        env:
-          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
 
       - name: Verify Bob Shell
-        run: command -v bob
+        run: bob --version
         shell: bash
