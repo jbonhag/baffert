@@ -34,6 +34,16 @@ jobs:
         run: curl -fsSL --retry 3 --retry-delay 2 https://bob.ibm.com/download/bobshell.sh -o "${RUNNER_TEMP}/bobshell.sh"
         shell: bash
 
+      # Temporary: the installer is not readable from outside the IBM network,
+      # so surface its interface and package-manager handling from the runner.
+      - name: Inspect installer
+        run: |
+          echo '--- usage ---'
+          bash "${RUNNER_TEMP}/bobshell.sh" --help 2>&1 | head -60 || true
+          echo '--- install invocations ---'
+          grep -nE 'pnpm|npm |yarn|add |install|global|-g\b' "${RUNNER_TEMP}/bobshell.sh" | head -60 || true
+        shell: bash
+
       # Run outside the checkout: this is a global tool install, and pnpm
       # rejects the repo as a workspace root because it has no package.json.
       - name: Install Bob Shell
