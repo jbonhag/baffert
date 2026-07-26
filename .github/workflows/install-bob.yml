@@ -8,11 +8,27 @@ on:
 jobs:
   install-bob:
     runs-on: ubuntu-latest
-    
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
-      
+
+      # Downloaded to disk rather than piped straight into bash so that a
+      # fetch failure and a script failure are separate, attributable steps.
+      - name: Download Bob Shell installer
+        run: curl -fsSL --retry 3 --retry-delay 2 https://bob.ibm.com/download/bobshell.sh -o "${RUNNER_TEMP}/bobshell.sh"
+        shell: bash
+
+      # npm rather than pnpm: the installer shells out to
+      #   pnpm add --reg=... --reporter=silent -g "<tarball>"
+      # and pnpm 11 resolves that against the working directory rather than the
+      # global store, failing with "No projects found in <cwd>". bobshell is a
+      # global CLI, so the package manager used to place it on PATH is an
+      # implementation detail; npm is preinstalled and works.
       - name: Install Bob Shell
-        run: curl -fsSL https://bob.ibm.com/download/bobshell.sh | bash
+        run: bash "${RUNNER_TEMP}/bobshell.sh" --pm npm
+        shell: bash
+
+      - name: Verify Bob Shell
+        run: bob --version
         shell: bash
