@@ -34,9 +34,12 @@ jobs:
         run: curl -fsSL --retry 3 --retry-delay 2 https://bob.ibm.com/download/bobshell.sh -o "${RUNNER_TEMP}/bobshell.sh"
         shell: bash
 
+      # Run outside the checkout: this is a global tool install, and pnpm
+      # rejects the repo as a workspace root because it has no package.json.
       - name: Install Bob Shell
         run: bash "${RUNNER_TEMP}/bobshell.sh" --pm pnpm
         shell: bash
+        working-directory: ${{ runner.temp }}
         env:
           COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
 
