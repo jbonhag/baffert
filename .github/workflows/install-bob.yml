@@ -33,6 +33,10 @@ jobs:
         run: bob --version
         shell: bash
 
+      - name: Accept license
+        run: bob --accept-license
+        shell: bash
+
       - name: Say hello to Bob
         env:
           BOBSHELL_API_KEY: ${{ secrets.BOBSHELL_API_KEY }}
