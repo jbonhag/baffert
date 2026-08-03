@@ -32,3 +32,9 @@ jobs:
       - name: Verify Bob Shell
         run: bob --version
         shell: bash
+
+      - name: Say hello to Bob
+        env:
+          BOBSHELL_API_KEY: ${{ secrets.BOBSHELL_API_KEY }}
+        run: bob --auth-method api-key -P "Say hello"
+        shell: bash
