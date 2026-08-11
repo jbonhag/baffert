@@ -70,10 +70,10 @@ jobs:
 
       - name: Review PR with Bob Shell
         env:
-          BOBSHELL_API_KEY: ${{ secrets.BOBSHELL_API_KEY }}
+          BOB_API_KEY: ${{ secrets.BOB_API_KEY }}
         run: |
           # Run Bob Shell review using the custom code-reviewer mode
-          bob --accept-license --auth-method api-key --chat-mode code-reviewer -p "Review this pull request diff and provide detailed feedback: @pr-diff.txt" > review-output.md
+          bob --accept-license run --mode code-reviewer "Review this pull request diff and provide detailed feedback: @pr-diff.txt" > review-output.md
 
           # Display review in job logs
           echo "=== Bob Shell PR Review ==="
